@@ -1,0 +1,10 @@
+# GitHub luxury settings - social preview handled via UI
+# This file documents recommended repo settings (optional, for reference)
+
+# Recommended GitHub Settings:
+# - Description: "♻️ SwachhSense — Luxury Smart Waste Management for GHMC Hyderabad | IoT • AI Prediction • TSP Route Optimization | Solar | 40% fewer trips"
+# - Website: https://jeethubiswas6.github.io/SwachhSense-GHMC/
+# - Topics: smart-city, iot, esp32, flask, ghmc, swachh-bharat, waste-management, route-optimization, hyderabad, solar
+# - Social Preview: upload assets/luxury_banner.png at Settings > Social preview
+# - Enable: Issues, Discussions, Sponsors
+# - Branch protection: main requires PR review
