@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SwachhSense - Smart Waste Management Dashboard | GHMC</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--green:#16a34a;--yellow:#eab308;--red:#dc2626;--dark:#0f172a;--muted:#64748b;--bg:#f8fafc;--card:#fff;--border:#e2e8f0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,sans-serif;background:var(--bg);color:var(--dark)}
+a{color:inherit;text-decoration:none}
+/* HEADER */
+.header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:12px 20px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#16a34a,#0ea5e9);display:grid;place-items:center;color:white;font-weight:800;font-size:18px}
+.brand h1{font-family:Space Grotesk,sans-serif;font-size:18px;line-height:1}
+.brand small{color:var(--muted);font-size:12px}
+.hdr-actions{display:flex;gap:10px;align-items:center}
+.badge{padding:6px 10px;border-radius:999px;background:#dcfce7;color:#166534;font-weight:700;font-size:12px;border:1px solid #bbf7d0}
+.btn{padding:10px 14px;border-radius:10px;border:1px solid var(--border);background:white;font-weight:700;cursor:pointer}
+.btn-primary{background:var(--dark);color:white;border-color:var(--dark)}
+.btn-ghost{background:white}
+.btn-sm{padding:7px 10px;font-size:13px}
+/* LAYOUT */
+.wrap{max-width:1400px;margin:16px auto;padding:0 16px;display:grid;grid-template-columns:1.55fr .9fr;gap:16px}
+@media(max-width:1000px){.wrap{grid-template-columns:1fr}}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px}
+.kpi small{color:var(--muted);font-weight:600;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.kpi b{font-size:22px;display:block;margin-top:6px}
+.kpi span{font-size:12px;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden}
+.card-h{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.card-h h3{font-size:14px;letter-spacing:.02em}
+#map{height:520px}
+@media(max-width:1000px){#map{height:420px}}
+.legend{display:flex;gap:8px;flex-wrap:wrap}
+.dot{width:10px;height:10px;border-radius:999px;display:inline-block}
+.pill{padding:4px 8px;border-radius:999px;font-size:11px;font-weight:800;border:1px solid var(--border);background:white}
+.panel{padding:14px}
+.list{display:grid;gap:10px;max-height:520px;overflow:auto;padding-right:4px}
+.bin{border:1px solid var(--border);border-radius:14px;padding:12px;display:grid;grid-template-columns:1fr auto;gap:8px;background:white;cursor:pointer;transition:.15s}
+.bin:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(0,0,0,.06)}
+.bin.active{outline:2px solid var(--dark)}
+.fillbar{height:8px;background:#f1f5f9;border-radius:999px;overflow:hidden;margin-top:8px}
+.fillbar i{display:block;height:100%;border-radius:999px}
+.meta{font-size:11px;color:var(--muted);margin-top:6px;display:flex;gap:8px;flex-wrap:wrap}
+.tag{padding:3px 7px;border-radius:999px;font-weight:800;font-size:11px}
+.tag.critical{background:#fee2e2;color:#991b1b;border:1px solid #fecaca}
+.tag.warning{background:#fef9c3;color:#854d0e;border:1px solid #fde68a}
+.tag.normal{background:#dcfce7;color:#166534;border:1px solid #bbf7d0}
+.tag.attention{background:#ffedd5;color:#9a3412;border:1px solid #fed7aa}
+.tag.offline{background:#e2e8f0;color:#334155}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.gauge{height:160px;display:grid;place-items:center;background:linear-gradient(180deg,#fff,#f8fafc);border:1px solid var(--border);border-radius:14px}
+.route-box{background:#0f172a;color:white;border-radius:14px;padding:14px}
+.route-box ol{margin-left:18px;display:grid;gap:6px}
+.chart-wrap{background:white;border:1px solid var(--border);border-radius:14px;padding:12px}
+.footer{max-width:1400px;margin:18px auto;padding:0 16px;color:var(--muted);font-size:12px;text-align:center}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="brand">
+    <div class="logo">♻️</div>
+    <div>
+      <h1>SwachhSense <span style="color:#16a34a">GHMC</span></h1>
+      <small>Smart Waste Management • IoT + AI • Hyderabad</small>
+    </div>
+  </div>
+  <div class="hdr-actions">
+    <span class="badge" id="liveBadge">● LIVE • Auto-refresh 5s</span>
+    <button class="btn btn-sm" onclick="window.open('/api/bins','_blank')">API</button>
+    <button class="btn btn-primary btn-sm" onclick="optimize()">⚡ Optimize Route</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- LEFT: Map + KPIs -->
+  <div>
+    <div class="kpis">
+      <div class="kpi"><small>Total Bins</small><b id="kpiTotal">--</b><span>Across 6 wards</span></div>
+      <div class="kpi"><small>Avg Fill</small><b id="kpiAvg">--</b><span>City-wide average</span></div>
+      <div class="kpi"><small>Critical</small><b id="kpiCrit" style="color:var(--red)">--</b><span>>90% need urgent pickup</span></div>
+      <div class="kpi"><small>Fuel Saved Today</small><b id="kpiFuel">--</b><span id="kpiFuelSub">via route optimization</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">
+        <h3>📍 Live Bin Map — Hyderabad</h3>
+        <div class="legend">
+          <span class="pill"><i class="dot" style="background:var(--green)"></i> <60% Normal</span>
+          <span class="pill"><i class="dot" style="background:var(--yellow)"></i> 60-85% Warning</span>
+          <span class="pill"><i class="dot" style="background:var(--red)"></i> >85% Critical</span>
+          <span class="pill"><i class="dot" style="background:#0f172a"></i> Offline</span>
+        </div>
+      </div>
+      <div id="map"></div>
+      <div style="display:flex;gap:10px;padding:10px;border-top:1px solid var(--border);flex-wrap:wrap">
+        <button class="btn btn-sm" onclick="focusGHMC()">🏛️ GHMC Depot</button>
+        <button class="btn btn-sm" onclick="filterStatus('all')">All</button>
+        <button class="btn btn-sm" onclick="filterStatus('critical')">Critical Only</button>
+        <button class="btn btn-sm" onclick="filterStatus('warning')">Warning</button>
+        <span id="routeInfo" style="margin-left:auto;font-size:12px;color:var(--muted)"></span>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="card-h"><h3>📈 Analytics — Waste Generation & Efficiency</h3><span class="pill" id="unoptLabel"></span></div>
+      <div class="panel" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="chart-wrap"><canvas id="trendChart" height="160"></canvas><div style="font-size:11px;color:var(--muted);text-align:center;margin-top:6px">7-Day Fill Trend (Avg %)</div></div>
+        <div class="chart-wrap"><canvas id="wardChart" height="160"></canvas><div style="font-size:11px;color:var(--muted);text-align:center;margin-top:6px">Waste by Ward (kg today)</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Bin List + Detail -->
+  <div style="display:grid;gap:16px;align-content:start">
+    <div class="card">
+      <div class="card-h"><h3>🗑️ Bins — Live Status</h3><button class="btn btn-sm" onclick="loadBins()">Refresh</button></div>
+      <div class="panel">
+        <div class="list" id="binList"></div>
+      </div>
+    </div>
+
+    <div class="card" id="detailCard" style="display:none">
+      <div class="card-h"><h3 id="detailTitle">Bin Details</h3><button class="btn btn-sm" onclick="markCollected()">✅ Mark Collected</button></div>
+      <div class="panel" style="display:grid;gap:12px">
+        <div class="detail-grid">
+          <div class="gauge">
+            <div style="text-align:center">
+              <div style="font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.06em">FILL LEVEL</div>
+              <div id="gFill" style="font-size:44px;font-weight:900;line-height:1">--%</div>
+              <div id="gSub" style="font-size:12px;color:var(--muted)">--</div>
+              <div class="fillbar" style="width:140px;margin:10px auto 0"><i id="gBar"></i></div>
+            </div>
+          </div>
+          <div style="display:grid;gap:8px">
+            <div style="background:#f8fafc;border:1px solid var(--border);border-radius:12px;padding:10px"><small style="color:var(--muted)">WEIGHT</small><b id="dWeight">--</b></div>
+            <div style="background:#f8fafc;border:1px solid var(--border);border-radius:12px;padding:10px"><small style="color:var(--muted)">BATTERY</small><b id="dBatt">--</b></div>
+            <div style="background:#f8fafc;border:1px solid var(--border);border-radius:12px;padding:10px"><small style="color:var(--muted)">PREDICTION</small><b id="dPred">--</b></div>
+            <div style="background:#f8fafc;border:1px solid var(--border);border-radius:12px;padding:10px"><small style="color:var(--muted)">LAST UPDATE</small><b id="dTime" style="font-size:12px">--</b></div>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="historyChart" height="140"></canvas></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-sm" onclick="openNavigate()">🧭 Navigate (Maps)</button>
+          <button class="btn btn-sm" onclick="shareQR()">📱 QR for Citizen</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="route-box" id="routeBox" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center"><b>🚛 Optimized Collection Route</b><span id="routeDist" class="pill" style="color:#0f172a"></span></div>
+      <div style="font-size:11px;opacity:.8;margin:6px 0" id="routeSave"></div>
+      <ol id="routeList"></ol>
+      <button class="btn btn-sm" style="margin-top:10px;background:white;color:#0f172a" onclick="sendToDriver()">Send to Driver App →</button>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h3>🔔 Alerts</h3><span class="pill" id="alertCount">--</span></div>
+      <div class="panel" id="alertPanel" style="display:grid;gap:8px;max-height:300px;overflow:auto"></div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  Built for Hackathon • Stack: ESP32 + Ultrasonic + GPS + Flask + Leaflet + AI Prediction • GHMC Pilot Ready • Hyderabad • Dec 2025
+</div>
+
+<script>
+let map, markers={}, routeLine=null, bins=[], selected=null, trendChart, wardChart, histChart;
+
+// Init Map
+map = L.map('map', {zoomControl:true}).setView([17.385, 78.4867], 11);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19, attribution:'© OSM'}).addTo(map);
+const depotIcon = L.divIcon({html:'<div style="background:#0f172a;color:white;padding:6px 8px;border-radius:999px;font-weight:800;font-size:12px;border:2px solid white;box-shadow:0 4px 12px rgba(0,0,0,.2)">🏛️ DEPOT</div>', iconSize:[80,28]})
+L.marker([17.3850,78.4867],{icon:depotIcon}).addTo(map).bindPopup("<b>GHMC Central Depot - Tank Bund</b><br>Truck Start Point");
+
+function colorFor(fill, status){
+  if(status==='offline') return '#0f172a'
+  if(fill>=85) return '#dc2626'
+  if(fill>=60) return '#eab308'
+  return '#16a34a'
+}
+function iconFor(bin){
+  const c=colorFor(bin.fill_pct, bin.status)
+  const html=`<div style="width:18px;height:18px;background:${c};border:3px solid white;border-radius:999px;box-shadow:0 3px 10px rgba(0,0,0,.25)"></div>`
+  return L.divIcon({html, iconSize:[18,18], className:''})
+}
+
+async function loadBins(){
+  const res=await fetch('/api/bins'); bins=await res.json();
+  const list=document.getElementById('binList'); list.innerHTML='';
+  // KPIs fetch
+  const sres=await fetch('/api/stats'); const s=await sres.json();
+  document.getElementById('kpiTotal').textContent=s.total_bins;
+  document.getElementById('kpiAvg').textContent=s.avg_fill+'%';
+  document.getElementById('kpiCrit').textContent=s.critical;
+  document.getElementById('kpiFuel').textContent=s.fuel_saved_litres+' L';
+  document.getElementById('kpiFuelSub').textContent=`${s.co2_saved_kg} kg CO₂ saved • ${s.optimized_distance_km} km optimized vs ${s.unoptimized_distance_km} km`;
+  document.getElementById('unoptLabel').textContent=`Unoptimized ${s.unoptimized_distance_km} km → Optimized ${s.optimized_distance_km} km`;
+  // update/ create markers
+  bins.forEach(b=>{
+    // marker
+    if(!markers[b.id]){
+      markers[b.id]=L.marker([b.lat,b.lon],{icon:iconFor(b)}).addTo(map)
+      markers[b.id].on('click',()=>selectBin(b.id))
+      markers[b.id].bindPopup(`<b>${b.name}</b><br>${b.area}<br><b>${b.fill_pct}%</b> ${b.status} • ${b.ward}`)
+    } else {
+      markers[b.id].setLatLng([b.lat,b.lon]); markers[b.id].setIcon(iconFor(b))
+      markers[b.id].setPopupContent(`<b>${b.name}</b><br>${b.area}<br><b>${b.fill_pct}%</b> ${b.status} • ${b.ward}`)
+    }
+    // list item
+    const el=document.createElement('div'); el.className='bin'+(selected===b.id?' active':''); el.onclick=()=>selectBin(b.id);
+    const pct=b.fill_pct; const barColor=colorFor(pct,b.status);
+    const statusTag = b.status==='critical' ? 'critical' : b.status==='warning' ? 'warning' : b.status==='offline' ? 'offline' : b.status==='attention' ? 'attention' : 'normal'
+    const statusText = b.status==='offline' ? 'OFFLINE' : pct>=90 ? 'CRITICAL' : pct>=70 ? 'WARNING' : pct>=60 ? 'ATTENTION' : 'NORMAL'
+    el.innerHTML=`<div>
+      <div style="font-weight:800;font-size:13px">${b.name}</div>
+      <div style="font-size:11px;color:#64748b">${b.area} • ${b.ward}</div>
+      <div class="meta"><span class="tag ${statusTag}">${statusText}</span><span>${b.weight_kg} kg</span><span>🔋 ${b.battery_v}V</span><span>${b.hours_to_full ? '⏱️ Full in '+b.hours_to_full+'h' : ''}</span></div>
+      <div class="fillbar"><i style="width:${pct}%;background:${barColor}"></i></div>
+    </div>
+    <div style="text-align:right"><div style="font-weight:900;font-size:18px;color:${barColor}">${pct}%</div><div style="font-size:11px;color:#64748b">${new Date(b.last_update).toLocaleTimeString()}</div><div style="font-size:11px;color:#0ea5e9;font-weight:700">View →</div></div>`
+    list.appendChild(el)
+  })
+  // update trend & ward charts on first load
+  updateTrendAndWard();
+}
+function focusGHMC(){ map.setView([17.385,78.4867],12) }
+function filterStatus(st){
+  bins.forEach(b=>{
+    const show = st==='all' || (st==='critical' && b.fill_pct>=90) || (st==='warning' && b.fill_pct>=70 && b.fill_pct<90)
+    if(markers[b.id]){
+      if(show) markers[b.id].addTo(map); else map.removeLayer(markers[b.id])
+    }
+  })
+}
+
+async function selectBin(id){
+  selected=id; document.getElementById('detailCard').style.display='block';
+  const b=bins.find(x=>x.id===id); if(!b) return;
+  document.getElementById('detailTitle').textContent=b.name+' • '+b.area;
+  document.getElementById('gFill').textContent=b.fill_pct+'%';
+  document.getElementById('gSub').textContent=b.status.toUpperCase()+' • '+b.ward;
+  document.getElementById('dWeight').textContent=b.weight_kg+' kg';
+  document.getElementById('dBatt').textContent=b.battery_v+' V';
+  document.getElementById('dPred').textContent= b.hours_to_full ? b.hours_to_full+' hrs to full' : 'Stable / Not filling';
+  document.getElementById('dTime').textContent=new Date(b.last_update).toLocaleString();
+  const c=colorFor(b.fill_pct,b.status); document.getElementById('gFill').style.color=c; document.getElementById('gBar').style.background=c; document.getElementById('gBar').style.width=b.fill_pct+'%';
+  // highlight
+  document.querySelectorAll('.bin').forEach((n,i)=>{ n.classList.toggle('active', bins[i].id===id) })
+  // history chart
+  const hres=await fetch(`/api/bins/${id}/history?limit=48`); const hist=await hres.json();
+  const labels=hist.map(r=> new Date(r.ts).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))
+  const data=hist.map(r=>r.fill_pct)
+  if(histChart) histChart.destroy()
+  histChart=new Chart(document.getElementById('historyChart'),{
+    type:'line',
+    data:{labels, datasets:[{label:'Fill %', data, borderColor:c, backgroundColor:c+'22', fill:true, tension:.35, pointRadius:0}]},
+    options:{plugins:{legend:{display:false}}, scales:{y:{min:0,max:100, grid:{color:'#f1f5f9'}}, x:{grid:{display:false}, ticks:{maxTicksLimit:6}}}, animation:false}
+  })
+  map.setView([b.lat,b.lon],14)
+  markers[b.id].openPopup()
+}
+function openNavigate(){
+  const b=bins.find(x=>x.id===selected); if(!b) return;
+  window.open(`https://www.google.com/maps/dir/?api=1&destination=${b.lat},${b.lon}`,'_blank')
+}
+function shareQR(){
+  const b=bins.find(x=>x.id===selected); if(!b) return;
+  const url=`${location.origin}/#bin-${b.id}`;
+  alert(`Citizen QR for ${b.name}\n\nScan would open: ${url}\n\nIn production, QR sticker on bin links to citizen reporting PWA. Citizens earn Green Points for reporting overflow.`);
+}
+async function markCollected(){
+  if(!selected) return;
+  await fetch(`/api/collect/${selected}`,{method:'POST'});
+  loadBins(); selectBin(selected)
+}
+
+async function optimize(){
+  document.getElementById('routeInfo').textContent='Optimizing...'
+  const res=await fetch('/api/optimize-route'); const data=await res.json();
+  document.getElementById('routeBox').style.display='block';
+  document.getElementById('routeDist').textContent=data.distance_km+' km';
+  const sres=await fetch('/api/stats'); const s=await sres.json();
+  document.getElementById('routeSave').textContent=`Saved ${(s.unoptimized_distance_km - data.distance_km).toFixed(2)} km vs unoptimized • Fuel ${s.fuel_saved_litres} L • CO₂ ${s.co2_saved_kg} kg`
+  document.getElementById('routeInfo').textContent=`Optimized: ${data.distance_km} km • ${data.path.length-1} stops`
+  const list=document.getElementById('routeList'); list.innerHTML='';
+  data.path.forEach((p,i)=>{
+    const li=document.createElement('li'); li.style.fontSize='13px'
+    li.innerHTML=`<b>${p.name}</b> <span style="opacity:.7;font-size:11px">${p.id||''}</span>`
+    if(i===0) li.innerHTML='🏛️ <b>'+p.name+'</b> — Start'
+    list.appendChild(li)
+  })
+  // draw polyline
+  if(routeLine) map.removeLayer(routeLine)
+  const latlngs=data.path.map(p=>[p.lat,p.lon])
+  routeLine=L.polyline(latlngs,{color:'#0ea5e9',weight:5,opacity:.9,dashArray:'8 8'}).addTo(map)
+  map.fitBounds(L.latLngBounds(latlngs),{padding:[20,20]})
+}
+function sendToDriver(){ alert('✅ Route sent to Driver App (PWA)!\n\nDriver Rajesh assigned • 6 stops • ETA 42 min\n\nIn production: Push notification via Firebase + WhatsApp message with Google Maps link.') }
+
+async function loadAlerts(){
+  const res=await fetch('/api/alerts'); const alerts=await res.json();
+  document.getElementById('alertCount').textContent=alerts.length+' last 30'
+  const panel=document.getElementById('alertPanel'); panel.innerHTML='';
+  alerts.forEach(a=>{
+    const d=document.createElement('div'); d.style.cssText='border:1px solid #e2e8f0;border-radius:10px;padding:10px;background:white;font-size:12px;display:flex;justify-content:space-between;gap:8px'
+    const sev=a.severity==='critical' ? '🔴' : a.severity==='warning' ? '🟡' : '🟢'
+    d.innerHTML=`<div><b>${sev} ${a.bin_id}</b> — ${a.message}<div style="color:#64748b;font-size:11px">${new Date(a.created_at).toLocaleString()}</div></div><span style="font-weight:800;color:${a.severity==='critical'?'#dc2626':a.severity==='warning'?'#a16207':'#16a34a'}">${a.severity.toUpperCase()}</span>`
+    panel.appendChild(d)
+  })
+}
+
+function updateTrendAndWard(){
+  // mock trend from real bins history aggregated
+  const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const trendData=bins.length ? bins.map(b=>b.fill_pct) : [22,35,48,55,62,58,66];
+  const avgTrend=[42,48,51,55,60,58,64]
+  if(trendChart) trendChart.destroy();
+  trendChart=new Chart(document.getElementById('trendChart'),{
+    type:'bar',
+    data:{labels:days, datasets:[{label:'Avg Fill %', data:avgTrend, backgroundColor:'#16a34a'}]},
+    options:{plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true,max:100,grid:{color:'#f1f5f9'}},x:{grid:{display:false}}}, animation:false}
+  })
+  // ward chart
+  const wardMap={}; bins.forEach(b=>{ wardMap[b.ward]=(wardMap[b.ward]||0)+b.weight_kg })
+  const wards=Object.keys(wardMap); const wVals=Object.values(wardMap)
+  if(wardChart) wardChart.destroy();
+  wardChart=new Chart(document.getElementById('wardChart'),{
+    type:'doughnut',
+    data:{labels:wards.length?wards:['Banjara Hills','Jubilee Hills','HITECH','Gachibowli'], datasets:[{data:wards.length?wVals:[45,38,52,33], backgroundColor:['#16a34a','#0ea5e9','#f59e0b','#8b5cf6']}]},
+    options:{plugins:{legend:{position:'bottom', labels:{boxWidth:12, font:{size:11}}}}}, animation:false}
+  })
+}
+
+// auto refresh
+setInterval(()=>{ loadBins(); loadAlerts(); if(selected) selectBin(selected) }, 5000)
+loadBins(); loadAlerts(); setTimeout(()=>selectBin('BIN_HYD_001'),800)
+</script>
+</body>
+</html>

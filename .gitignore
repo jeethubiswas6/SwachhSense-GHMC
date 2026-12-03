@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+node_modules/
+.env
+.DS_Store
+*.db
+waste.db
+*.log
+Unselected files/
+.vscode/
+.idea/
